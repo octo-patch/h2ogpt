@@ -3694,6 +3694,56 @@ def get_llm(use_openai_model=False,
                   )
         streamer = callbacks[0] if stream_output else None
         prompt_type = inference_server
+    elif inference_server.startswith('minimax'):
+        # MiniMax uses OpenAI-compatible API at https://api.minimax.io/v1
+        if len(inference_server.split(':')) == 2:
+            minimax_api_key = inference_server.split(':')[1]
+        else:
+            minimax_api_key = os.getenv('MINIMAX_API_KEY')
+
+        from openai import OpenAI, AsyncOpenAI
+        minimax_base_url = 'https://api.minimax.io/v1'
+        client_args = dict(base_url=minimax_base_url, api_key=minimax_api_key)
+        openai_client = OpenAI(**client_args)
+        openai_async_client = AsyncOpenAI(**client_args)
+
+        if not regenerate_clients and isinstance(model, dict):
+            openai_client = model.get('client', openai_client)
+            openai_async_client = model.get('async_client', openai_async_client)
+
+        openai_client_completions = openai_client.chat.completions
+        openai_async_client_completions = openai_async_client.chat.completions
+
+        model_kwargs = dict(top_p=top_p if do_sample else 1.0)
+        kwargs_extra = {}
+        kwargs_extra.update(dict(system_prompt=system_prompt,
+                                 chat_conversation=chat_conversation,
+                                 user_prompt_for_fake_system_prompt=user_prompt_for_fake_system_prompt,
+                                 openai_api_base=minimax_base_url,
+                                 openai_api_key=minimax_api_key,
+                                 client=openai_client_completions,
+                                 async_client=openai_async_client_completions,
+                                 ))
+
+        callbacks = [streaming_callback]
+        # Clamp temperature for MiniMax (supports 0.0 to 1.0)
+        minimax_temperature = min(max(temperature if do_sample else 0.0, 0.0), 1.0)
+        cls = H2OChatOpenAI
+        llm = cls(model_name=model_name,
+                  model_kwargs=model_kwargs,
+                  callbacks=callbacks if stream_output else None,
+                  max_retries=2,
+                  streaming=stream_output,
+                  verbose=verbose,
+                  request_timeout=max_time,
+                  prompter=prompter,
+                  tokenizer=tokenizer,
+                  temperature=minimax_temperature,
+                  max_tokens=max_new_tokens,
+                  **kwargs_extra,
+                  )
+        streamer = callbacks[0] if stream_output else None
+        prompt_type = inference_server
     elif inference_server and inference_server.startswith('sagemaker'):
         async_output = False  # no real async
         callbacks = [streaming_callback]  # FIXME

@@ -3195,6 +3195,7 @@ def evaluate(
                            inference_server.startswith('google') or \
                            inference_server.startswith('mistralai') or \
                            inference_server.startswith('groq') or \
+                           inference_server.startswith('minimax') or \
                            (image_file or image_control) and (not gradio_server)
     do_langchain_path = langchain_mode not in [False, 'Disabled', 'LLM'] or \
                         langchain_only_model or \

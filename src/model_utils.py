@@ -21,11 +21,12 @@ import torch
 from transformers import AutoModel, AutoTokenizer
 
 from enums import is_gradio_vision_model, anthropic_mapping, groq_mapping, google_mapping, mistralai_mapping, \
+    minimax_mapping, minimax_mapping_outputs, \
     model_token_mapping, model_token_mapping_outputs, anthropic_mapping_outputs, google_mapping_outputs, \
     mistralai_mapping_outputs, groq_mapping_outputs, model_state_none0, other_model_state_defaults0, \
     is_json_model, is_vision_model, images_num_max_dict, llamacpp_inner_dict_keys, unknown_prompt_type
 from evaluate_params import eval_func_param_names
-from prompter import anthropic_gpts, openai_gpts, google_gpts, mistralai_gpts, groq_gpts, non_hf_types, \
+from prompter import anthropic_gpts, openai_gpts, google_gpts, mistralai_gpts, groq_gpts, minimax_gpts, non_hf_types, \
     prompt_type_to_model_name, get_prompt, model_name_to_prompt_type
 from src.prompter_utils import has_chat_template, get_chat_template, base64_decode_jinja_template
 from utils import url_alive, cuda_vis_check, get_hf_server, is_gradio_version4, clear_torch_cache, set_openai, \
@@ -522,6 +523,8 @@ def get_inf_models(inference_server, verbose=False):
         models.extend(list(anthropic_mapping.keys()))
     elif inference_server.startswith('groq'):
         models.extend(list(groq_mapping.keys()))
+    elif inference_server.startswith('minimax'):
+        models.extend(list(minimax_mapping.keys()))
     elif inference_server.startswith('http'):
         inference_server, gr_client, hf_client = get_client_from_inference_server(inference_server, verbose=verbose)
         if gr_client is not None:
@@ -1123,6 +1126,29 @@ def get_model(
                                                                               token=use_auth_token,
                                                                               trust_remote_code=trust_remote_code,
                                                                               ))
+
+        if inference_server.startswith('minimax') or base_model in minimax_gpts:
+            if inference_server.startswith('minimax'):
+                assert os.getenv('MINIMAX_API_KEY'), "Set environment for MINIMAX_API_KEY"
+            if base_model in minimax_mapping:
+                if max_seq_len is None:
+                    max_seq_len = minimax_mapping[base_model]
+            else:
+                if os.getenv('HARD_ASSERTS'):
+                    raise ValueError("Invalid base_model=%s for inference_server=%s" % (base_model, inference_server))
+                if max_seq_len is None:
+                    max_seq_len = 204000  # estimate
+            if base_model in minimax_mapping_outputs:
+                if max_output_len is None:
+                    max_output_len = minimax_mapping_outputs[base_model]
+            else:
+                if os.getenv('HARD_ASSERTS'):
+                    assert max_output_seq_len is not None, "Must set max_output_seq_len"
+                if max_output_seq_len is None:
+                    max_output_seq_len = 16384  # estimate
+                max_output_len = max_output_seq_len
+
+            tokenizer = FakeTokenizer(model_max_length=max_seq_len, is_openai=True)
 
         if inference_server.startswith('replicate'):
             assert len(inference_server.split(':')) >= 3, "Expected replicate:model string, got %s" % inference_server

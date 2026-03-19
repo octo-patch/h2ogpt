@@ -389,6 +389,10 @@ Examples of what to put into "server" in UI or for `<server>` when using `--infe
 * Groq: `groq`
   * Ensure ENV `GROQ_API_KEY` is set to the API key
   * E.g. for CLI: `--model_lock="[{'inference_server':'groq', 'base_model':'mixtral-8x7b-32768'}]"`
+* MiniMax: `minimax`
+  * Ensure ENV `MINIMAX_API_KEY` is set to the API key
+  * E.g. for CLI: `--model_lock="[{'inference_server':'minimax', 'base_model':'MiniMax-M2.5'}]"`
+  * Models include `MiniMax-M2.5` (204K context) and `MiniMax-M2.5-highspeed` (204K context, faster).
 * Gradio: `https://gradio.h2o.ai` (only for no auth setup)
   * Ensure `h2ogpt_key` is in model_lock for each model if server has keyed access
 

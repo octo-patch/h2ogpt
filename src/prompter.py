@@ -6,6 +6,7 @@ import traceback
 
 # also supports imports from this file from other files
 from enums import PromptType, gpt_token_mapping, anthropic_mapping, google_mapping, mistralai_mapping, groq_mapping, \
+    minimax_mapping, \
     noop_prompt_type, unknown_prompt_type, user_prompt_for_fake_system_prompt0, template_prompt_type, empty_prompt_type, \
     extra_stop_token_ids  # keep single line
 from prompter_utils import get_use_chat_template
@@ -256,6 +257,9 @@ prompt_type_to_model_name['mistralai'] = mistralai_gpts
 
 groq_gpts = sorted(groq_mapping.keys())
 prompt_type_to_model_name['groq'] = groq_gpts
+
+minimax_gpts = sorted(minimax_mapping.keys())
+prompt_type_to_model_name['minimax'] = minimax_gpts
 
 model_names_curated_big = ['Yukang/LongAlpaca-70B',
                            'lmsys/vicuna-13b-v1.5-16k',

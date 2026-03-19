@@ -427,6 +427,17 @@ groq_mapping_outputs = {
     "llama-3.1-8b-instant": 131072,
 }
 
+# https://platform.minimaxi.com/document/Models
+minimax_mapping = {
+    "MiniMax-M2.5": 204000,
+    "MiniMax-M2.5-highspeed": 204000,
+}
+
+minimax_mapping_outputs = {
+    "MiniMax-M2.5": 16384,
+    "MiniMax-M2.5-highspeed": 16384,
+}
+
 
 def is_gradio_vision_model(base_model):
     if not base_model:
